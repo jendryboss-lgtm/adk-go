@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - FitTrack</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">FitTrack</div>
+        <button class="nav-toggle" onclick="toggleNav()">&#9776;</button>
+        <ul class="nav-menu" id="navMenu">
+            <li><a href="#dashboard" class="active">Dashboard</a></li>
+            <li><a href="#calories">Calories</a></li>
+            <li><a href="#water">Water</a></li>
+            <li><a href="#macros">Macros</a></li>
+            <li><a href="#community">Community</a></li>
+            <li><a href="#profile">Profile</a></li>
+            <li><a href="#" onclick="logout()">Logout</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <!-- Dashboard Overview -->
+        <section id="dashboard" class="section">
+            <h2>Dashboard</h2>
+            <div class="summary-cards">
+                <div class="card summary-card">
+                    <h3>Calories</h3>
+                    <div class="progress-ring" id="calorieRing">
+                        <span class="progress-value" id="calorieValue">0</span>
+                        <span class="progress-label">/ <span id="calorieGoalDisplay">2000</span></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="calorieProgress"></div>
+                    </div>
+                </div>
+                <div class="card summary-card">
+                    <h3>Water</h3>
+                    <div class="water-display">
+                        <span class="water-value" id="waterValue">0</span>
+                        <span class="water-unit">ml / <span id="waterGoalDisplay">2000</span>ml</span>
+                    </div>
+                    <div class="progress-bar water-bar">
+                        <div class="progress-fill water-fill" id="waterProgress"></div>
+                    </div>
+                </div>
+                <div class="card summary-card">
+                    <h3>Macros</h3>
+                    <canvas id="macroChart" width="150" height="150"></canvas>
+                </div>
+            </div>
+
+            <!-- Weekly Chart -->
+            <div class="card chart-card">
+                <h3>Weekly Overview</h3>
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Calorie Tracking -->
+        <section id="calories" class="section hidden">
+            <h2>Calorie Tracker</h2>
+            <div class="card">
+                <h3>Add Food</h3>
+                <div class="food-search">
+                    <input type="text" id="foodSearch" placeholder="Search food..." oninput="searchFood(this.value)">
+                    <div id="searchResults" class="search-results hidden"></div>
+                </div>
+                <div class="meal-selector">
+                    <select id="mealType">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snacks">Snacks</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Today's Meals</h3>
+                <div id="mealLog" class="meal-log">
+                    <!-- Meals will be populated here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Water Tracking -->
+        <section id="water" class="section hidden">
+            <h2>Water Intake</h2>
+            <div class="card water-tracker">
+                <div class="water-visual">
+                    <div class="water-bottle" id="waterBottle">
+                        <div class="water-level" id="waterLevel"></div>
+                    </div>
+                    <div class="water-stats">
+                        <h3><span id="currentWater">0</span> ml</h3>
+                        <p>of <span id="targetWater">2000</span> ml goal</p>
+                    </div>
+                </div>
+                <div class="water-buttons">
+                    <button class="btn btn-water" onclick="addWater(250)">+250ml</button>
+                    <button class="btn btn-water" onclick="addWater(500)">+500ml</button>
+                    <button class="btn btn-water" onclick="addWater(750)">+750ml</button>
+                    <button class="btn btn-secondary" onclick="resetWater()">Reset</button>
+                </div>
+                <div class="water-history">
+                    <h4>Today's Log</h4>
+                    <ul id="waterLog"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Macronutrient Tracking -->
+        <section id="macros" class="section hidden">
+            <h2>Macronutrients</h2>
+            <div class="macro-grid">
+                <div class="card macro-card carbs">
+                    <h3>Carbohydrates</h3>
+                    <div class="macro-value"><span id="carbsValue">0</span>g</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill carbs-fill" id="carbsProgress"></div>
+                    </div>
+                    <p class="macro-goal">Goal: <span id="carbsGoal">250</span>g</p>
+                </div>
+                <div class="card macro-card proteins">
+                    <h3>Proteins</h3>
+                    <div class="macro-value"><span id="proteinsValue">0</span>g</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill proteins-fill" id="proteinsProgress"></div>
+                    </div>
+                    <p class="macro-goal">Goal: <span id="proteinsGoal">150</span>g</p>
+                </div>
+                <div class="card macro-card fats">
+                    <h3>Fats</h3>
+                    <div class="macro-value"><span id="fatsValue">0</span>g</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill fats-fill" id="fatsProgress"></div>
+                    </div>
+                    <p class="macro-goal">Goal: <span id="fatsGoal">65</span>g</p>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Distribution</h3>
+                <canvas id="macroDistChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Community Section -->
+        <section id="community" class="section hidden">
+            <h2>Community</h2>
+            <div class="card">
+                <h3>Share Your Progress</h3>
+                <textarea id="postContent" placeholder="Share your fitness journey..."></textarea>
+                <button class="btn btn-primary" onclick="createPost()">Post</button>
+            </div>
+            <div class="card">
+                <h3>Community Feed</h3>
+                <div id="communityFeed" class="feed">
+                    <!-- Posts will be populated here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile Section -->
+        <section id="profile" class="section hidden">
+            <h2>Profile</h2>
+            <div class="card profile-card">
+                <div class="profile-header">
+                    <div class="avatar" id="userAvatar">U</div>
+                    <div class="profile-info">
+                        <h3 id="userName">User</h3>
+                        <p id="userEmail">user@example.com</p>
+                    </div>
+                </div>
+                <div class="profile-stats">
+                    <div class="stat">
+                        <span class="stat-value" id="daysActive">0</span>
+                        <span class="stat-label">Days Active</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="goalsReached">0</span>
+                        <span class="stat-label">Goals Reached</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Settings</h3>
+                <form id="settingsForm" onsubmit="return saveSettings(event)">
+                    <div class="form-group">
+                        <label for="settingCalories">Daily Calorie Goal</label>
+                        <input type="number" id="settingCalories" min="1000" max="5000">
+                    </div>
+                    <div class="form-group">
+                        <label for="settingWater">Daily Water Goal (ml)</label>
+                        <input type="number" id="settingWater" min="500" max="5000">
+                    </div>
+                    <div class="form-group">
+                        <label for="settingCarbs">Carbs Goal (g)</label>
+                        <input type="number" id="settingCarbs" min="50" max="500">
+                    </div>
+                    <div class="form-group">
+                        <label for="settingProteins">Proteins Goal (g)</label>
+                        <input type="number" id="settingProteins" min="50" max="300">
+                    </div>
+                    <div class="form-group">
+                        <label for="settingFats">Fats Goal (g)</label>
+                        <input type="number" id="settingFats" min="20" max="200">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="enableNotifications" onchange="toggleNotifications()">
+                            Enable Notifications
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- Add Food Modal -->
+    <div id="foodModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h3 id="modalFoodName">Food Name</h3>
+            <div class="food-details">
+                <p>Calories: <span id="modalCalories">0</span></p>
+                <p>Carbs: <span id="modalCarbs">0</span>g</p>
+                <p>Proteins: <span id="modalProteins">0</span>g</p>
+                <p>Fats: <span id="modalFats">0</span>g</p>
+            </div>
+            <div class="form-group">
+                <label for="servingSize">Servings</label>
+                <input type="number" id="servingSize" value="1" min="0.5" step="0.5">
+            </div>
+            <button class="btn btn-primary" onclick="confirmAddFood()">Add to Meal</button>
+        </div>
+    </div>
+
+    <script src="js/foodDatabase.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/water.js"></script>
+    <script src="js/calories.js"></script>
+    <script src="js/macros.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
