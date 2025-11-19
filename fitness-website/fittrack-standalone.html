@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack - Fitness Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4CAF50; --primary-dark: #388E3C; --secondary: #2196F3;
+            --accent: #FF9800; --danger: #f44336; --text: #333; --text-light: #666;
+            --bg: #f5f5f5; --card-bg: #fff; --border: #e0e0e0;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+            --carbs-color: #FF9800; --proteins-color: #4CAF50;
+            --fats-color: #2196F3; --water-color: #03A9F4;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); }
+        .auth-container { background: var(--card-bg); padding: 2rem; border-radius: 10px; box-shadow: var(--shadow); width: 100%; max-width: 400px; margin: 1rem; }
+        .auth-header { text-align: center; margin-bottom: 2rem; }
+        .auth-header h1 { color: var(--primary); font-size: 2.5rem; }
+        .auth-form h2 { margin-bottom: 1.5rem; text-align: center; }
+        .hidden { display: none !important; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 5px; font-size: 1rem; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary); }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; transition: all 0.3s; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: var(--text-light); color: white; }
+        .btn-water { background: var(--water-color); color: white; margin: 0.25rem; }
+        .auth-switch { text-align: center; margin-top: 1rem; }
+        .auth-switch a { color: var(--primary); text-decoration: none; cursor: pointer; }
+        .navbar { background: var(--card-bg); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .nav-toggle { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+        .nav-menu { display: flex; list-style: none; gap: 1rem; }
+        .nav-menu a { text-decoration: none; color: var(--text); padding: 0.5rem 1rem; border-radius: 5px; transition: all 0.3s; cursor: pointer; }
+        .nav-menu a:hover, .nav-menu a.active { background: var(--primary); color: white; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .card { background: var(--card-bg); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow); }
+        .card h3 { margin-bottom: 1rem; color: var(--text); }
+        .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .summary-card { text-align: center; }
+        .progress-bar { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; margin-top: 1rem; }
+        .progress-fill { height: 100%; background: var(--primary); border-radius: 5px; transition: width 0.5s ease; width: 0%; }
+        .water-fill { background: var(--water-color); }
+        .carbs-fill { background: var(--carbs-color); }
+        .proteins-fill { background: var(--proteins-color); }
+        .fats-fill { background: var(--fats-color); }
+        .progress-ring { font-size: 2.5rem; font-weight: bold; color: var(--primary); }
+        .progress-label { font-size: 1rem; color: var(--text-light); }
+        .water-tracker { text-align: center; }
+        .water-visual { display: flex; align-items: center; justify-content: center; gap: 2rem; margin-bottom: 1.5rem; }
+        .water-bottle { width: 80px; height: 150px; border: 3px solid var(--water-color); border-radius: 10px 10px 20px 20px; position: relative; overflow: hidden; }
+        .water-level { position: absolute; bottom: 0; width: 100%; background: var(--water-color); transition: height 0.5s ease; }
+        .water-stats h3 { font-size: 2rem; color: var(--water-color); margin: 0; }
+        .water-buttons { margin-bottom: 1.5rem; }
+        .water-history ul { list-style: none; text-align: left; max-height: 150px; overflow-y: auto; }
+        .water-history li { padding: 0.5rem; border-bottom: 1px solid var(--border); }
+        .water-display { font-size: 1.5rem; }
+        .water-value { font-size: 2.5rem; font-weight: bold; color: var(--water-color); }
+        .macro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .macro-card { text-align: center; }
+        .macro-value { font-size: 2rem; font-weight: bold; margin: 1rem 0; }
+        .carbs .macro-value { color: var(--carbs-color); }
+        .proteins .macro-value { color: var(--proteins-color); }
+        .fats .macro-value { color: var(--fats-color); }
+        .macro-goal { color: var(--text-light); font-size: 0.9rem; }
+        .food-search { position: relative; margin-bottom: 1rem; }
+        .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 5px; max-height: 200px; overflow-y: auto; z-index: 10; }
+        .search-item { padding: 0.75rem; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+        .search-item:hover { background: var(--bg); }
+        .meal-log { max-height: 400px; overflow-y: auto; }
+        .meal-category { margin-bottom: 1rem; }
+        .meal-category h4 { background: var(--bg); padding: 0.5rem; border-radius: 5px; margin-bottom: 0.5rem; }
+        .meal-item { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+        .meal-item-info { flex: 1; }
+        .meal-item-calories { font-weight: bold; color: var(--primary); margin-right: 1rem; }
+        .meal-item-delete { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.2rem; }
+        .profile-card { text-align: center; }
+        .profile-header { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .avatar { width: 80px; height: 80px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; }
+        .profile-stats { display: flex; justify-content: center; gap: 2rem; }
+        .stat { text-align: center; }
+        .stat-value { display: block; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 0.9rem; color: var(--text-light); }
+        .feed { max-height: 400px; overflow-y: auto; }
+        .post { padding: 1rem; border-bottom: 1px solid var(--border); }
+        .post-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .post-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--secondary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .post-author { font-weight: bold; }
+        .post-time { color: var(--text-light); font-size: 0.8rem; }
+        .post-content { margin-left: 48px; }
+        .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: var(--card-bg); padding: 2rem; border-radius: 10px; max-width: 400px; width: 90%; }
+        .modal-close { float: right; font-size: 1.5rem; cursor: pointer; }
+        .food-details { margin: 1rem 0; padding: 1rem; background: var(--bg); border-radius: 5px; }
+        #toastContainer { position: fixed; top: 20px; right: 20px; z-index: 2000; }
+        .toast { background: var(--card-bg); padding: 1rem 1.5rem; border-radius: 5px; box-shadow: var(--shadow); margin-bottom: 0.5rem; animation: slideIn 0.3s ease; }
+        .toast.success { border-left: 4px solid var(--primary); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.info { border-left: 4px solid var(--secondary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .chart-card { height: 300px; }
+        .chart-card canvas { max-height: 250px; }
+        textarea { min-height: 100px; resize: vertical; }
+        @media (max-width: 768px) {
+            .nav-toggle { display: block; }
+            .nav-menu { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); flex-direction: column; padding: 1rem; box-shadow: var(--shadow); }
+            .nav-menu.active { display: flex; }
+            .container { padding: 1rem; }
+            .summary-cards, .macro-grid { grid-template-columns: 1fr; }
+            .water-visual, .profile-header { flex-direction: column; }
+            .profile-stats { flex-direction: column; gap: 1rem; }
+        }
+    </style>
+</head>
+<body class="auth-page" id="authBody">
+    <!-- Auth Container -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-header">
+            <h1>FitTrack</h1>
+            <p>Your complete fitness companion</p>
+        </div>
+        <div id="loginForm" class="auth-form">
+            <h2>Welcome Back</h2>
+            <form onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <p class="auth-switch">Don't have an account? <a onclick="showSignup()">Sign Up</a></p>
+        </div>
+        <div id="signupForm" class="auth-form hidden">
+            <h2>Create Account</h2>
+            <form onsubmit="return handleSignup(event)">
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" required placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                    <label for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" required minlength="8" placeholder="Min 8 characters">
+                </div>
+                <div class="form-group">
+                    <label for="signupConfirm">Confirm Password</label>
+                    <input type="password" id="signupConfirm" required placeholder="Confirm password">
+                </div>
+                <div class="form-group">
+                    <label for="calorieGoal">Daily Calorie Goal</label>
+                    <input type="number" id="calorieGoal" value="2000" min="1000" max="5000">
+                </div>
+                <div class="form-group">
+                    <label for="waterGoal">Daily Water Goal (ml)</label>
+                    <input type="number" id="waterGoal" value="2000" min="500" max="5000">
+                </div>
+                <button type="submit" class="btn btn-primary">Sign Up</button>
+            </form>
+            <p class="auth-switch">Already have an account? <a onclick="showLogin()">Login</a></p>
+        </div>
+    </div>
+
+    <!-- Dashboard (hidden initially) -->
+    <div id="dashboardContainer" class="hidden">
+        <nav class="navbar">
+            <div class="nav-brand">FitTrack</div>
+            <button class="nav-toggle" onclick="toggleNav()">&#9776;</button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a onclick="showSection('dashboard')" class="active" id="nav-dashboard">Dashboard</a></li>
+                <li><a onclick="showSection('calories')" id="nav-calories">Calories</a></li>
+                <li><a onclick="showSection('water')" id="nav-water">Water</a></li>
+                <li><a onclick="showSection('macros')" id="nav-macros">Macros</a></li>
+                <li><a onclick="showSection('community')" id="nav-community">Community</a></li>
+                <li><a onclick="showSection('profile')" id="nav-profile">Profile</a></li>
+                <li><a onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+
+        <main class="container">
+            <!-- Dashboard -->
+            <section id="dashboard" class="section">
+                <h2>Dashboard</h2>
+                <div class="summary-cards">
+                    <div class="card summary-card">
+                        <h3>Calories</h3>
+                        <div class="progress-ring"><span id="calorieValue">0</span><span class="progress-label">/ <span id="calorieGoalDisplay">2000</span></span></div>
+                        <div class="progress-bar"><div class="progress-fill" id="calorieProgress"></div></div>
+                    </div>
+                    <div class="card summary-card">
+                        <h3>Water</h3>
+                        <div class="water-display"><span class="water-value" id="waterValue">0</span><span class="water-unit">ml / <span id="waterGoalDisplay">2000</span>ml</span></div>
+                        <div class="progress-bar water-bar"><div class="progress-fill water-fill" id="waterProgress"></div></div>
+                    </div>
+                    <div class="card summary-card">
+                        <h3>Macros</h3>
+                        <canvas id="macroChart" width="150" height="150"></canvas>
+                    </div>
+                </div>
+                <div class="card chart-card">
+                    <h3>Weekly Overview</h3>
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Calories -->
+            <section id="calories" class="section hidden">
+                <h2>Calorie Tracker</h2>
+                <div class="card">
+                    <h3>Add Food</h3>
+                    <div class="food-search">
+                        <input type="text" id="foodSearch" placeholder="Search food..." oninput="searchFood(this.value)">
+                        <div id="searchResults" class="search-results hidden"></div>
+                    </div>
+                    <div class="meal-selector">
+                        <select id="mealType">
+                            <option value="breakfast">Breakfast</option>
+                            <option value="lunch">Lunch</option>
+                            <option value="dinner">Dinner</option>
+                            <option value="snacks">Snacks</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Today's Meals</h3>
+                    <div id="mealLog" class="meal-log"></div>
+                </div>
+            </section>
+
+            <!-- Water -->
+            <section id="water" class="section hidden">
+                <h2>Water Intake</h2>
+                <div class="card water-tracker">
+                    <div class="water-visual">
+                        <div class="water-bottle"><div class="water-level" id="waterLevel"></div></div>
+                        <div class="water-stats">
+                            <h3><span id="currentWater">0</span> ml</h3>
+                            <p>of <span id="targetWater">2000</span> ml goal</p>
+                        </div>
+                    </div>
+                    <div class="water-buttons">
+                        <button class="btn btn-water" onclick="addWater(250)">+250ml</button>
+                        <button class="btn btn-water" onclick="addWater(500)">+500ml</button>
+                        <button class="btn btn-water" onclick="addWater(750)">+750ml</button>
+                        <button class="btn btn-secondary" onclick="resetWater()">Reset</button>
+                    </div>
+                    <div class="water-history">
+                        <h4>Today's Log</h4>
+                        <ul id="waterLog"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Macros -->
+            <section id="macros" class="section hidden">
+                <h2>Macronutrients</h2>
+                <div class="macro-grid">
+                    <div class="card macro-card carbs">
+                        <h3>Carbohydrates</h3>
+                        <div class="macro-value"><span id="carbsValue">0</span>g</div>
+                        <div class="progress-bar"><div class="progress-fill carbs-fill" id="carbsProgress"></div></div>
+                        <p class="macro-goal">Goal: <span id="carbsGoal">250</span>g</p>
+                    </div>
+                    <div class="card macro-card proteins">
+                        <h3>Proteins</h3>
+                        <div class="macro-value"><span id="proteinsValue">0</span>g</div>
+                        <div class="progress-bar"><div class="progress-fill proteins-fill" id="proteinsProgress"></div></div>
+                        <p class="macro-goal">Goal: <span id="proteinsGoal">150</span>g</p>
+                    </div>
+                    <div class="card macro-card fats">
+                        <h3>Fats</h3>
+                        <div class="macro-value"><span id="fatsValue">0</span>g</div>
+                        <div class="progress-bar"><div class="progress-fill fats-fill" id="fatsProgress"></div></div>
+                        <p class="macro-goal">Goal: <span id="fatsGoal">65</span>g</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Distribution</h3>
+                    <canvas id="macroDistChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Community -->
+            <section id="community" class="section hidden">
+                <h2>Community</h2>
+                <div class="card">
+                    <h3>Share Your Progress</h3>
+                    <textarea id="postContent" placeholder="Share your fitness journey..."></textarea>
+                    <button class="btn btn-primary" onclick="createPost()" style="margin-top:1rem">Post</button>
+                </div>
+                <div class="card">
+                    <h3>Community Feed</h3>
+                    <div id="communityFeed" class="feed"></div>
+                </div>
+            </section>
+
+            <!-- Profile -->
+            <section id="profile" class="section hidden">
+                <h2>Profile</h2>
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <div class="avatar" id="userAvatar">U</div>
+                        <div class="profile-info">
+                            <h3 id="userName">User</h3>
+                            <p id="userEmail">user@example.com</p>
+                        </div>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat"><span class="stat-value" id="daysActive">0</span><span class="stat-label">Days Active</span></div>
+                        <div class="stat"><span class="stat-value" id="goalsReached">0</span><span class="stat-label">Goals Reached</span></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Settings</h3>
+                    <form id="settingsForm" onsubmit="return saveSettings(event)">
+                        <div class="form-group"><label>Daily Calorie Goal</label><input type="number" id="settingCalories" min="1000" max="5000"></div>
+                        <div class="form-group"><label>Daily Water Goal (ml)</label><input type="number" id="settingWater" min="500" max="5000"></div>
+                        <div class="form-group"><label>Carbs Goal (g)</label><input type="number" id="settingCarbs" min="50" max="500"></div>
+                        <div class="form-group"><label>Proteins Goal (g)</label><input type="number" id="settingProteins" min="50" max="300"></div>
+                        <div class="form-group"><label>Fats Goal (g)</label><input type="number" id="settingFats" min="20" max="200"></div>
+                        <button type="submit" class="btn btn-primary">Save Settings</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- Food Modal -->
+    <div id="foodModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h3 id="modalFoodName">Food Name</h3>
+            <div class="food-details">
+                <p>Calories: <span id="modalCalories">0</span></p>
+                <p>Carbs: <span id="modalCarbs">0</span>g</p>
+                <p>Proteins: <span id="modalProteins">0</span>g</p>
+                <p>Fats: <span id="modalFats">0</span>g</p>
+            </div>
+            <div class="form-group"><label>Servings</label><input type="number" id="servingSize" value="1" min="0.5" step="0.5"></div>
+            <button class="btn btn-primary" onclick="confirmAddFood()">Add to Meal</button>
+        </div>
+    </div>
+
+    <script>
+        // Food Database
+        const foodDatabase = [
+            { id: 1, name: "Oatmeal (1 cup)", calories: 158, carbs: 27, proteins: 6, fats: 3 },
+            { id: 2, name: "Scrambled Eggs (2 eggs)", calories: 182, carbs: 2, proteins: 12, fats: 14 },
+            { id: 3, name: "Whole Wheat Toast", calories: 69, carbs: 12, proteins: 4, fats: 1 },
+            { id: 4, name: "Greek Yogurt (1 cup)", calories: 100, carbs: 6, proteins: 17, fats: 1 },
+            { id: 5, name: "Banana", calories: 105, carbs: 27, proteins: 1, fats: 0 },
+            { id: 6, name: "Apple", calories: 95, carbs: 25, proteins: 0, fats: 0 },
+            { id: 7, name: "Orange", calories: 62, carbs: 15, proteins: 1, fats: 0 },
+            { id: 8, name: "Grilled Chicken Breast (100g)", calories: 165, carbs: 0, proteins: 31, fats: 4 },
+            { id: 9, name: "Salmon Fillet (100g)", calories: 208, carbs: 0, proteins: 20, fats: 13 },
+            { id: 10, name: "Ground Beef (100g)", calories: 250, carbs: 0, proteins: 26, fats: 15 },
+            { id: 11, name: "White Rice (1 cup)", calories: 206, carbs: 45, proteins: 4, fats: 0 },
+            { id: 12, name: "Brown Rice (1 cup)", calories: 216, carbs: 45, proteins: 5, fats: 2 },
+            { id: 13, name: "Pasta (1 cup)", calories: 220, carbs: 43, proteins: 8, fats: 1 },
+            { id: 14, name: "Quinoa (1 cup)", calories: 222, carbs: 39, proteins: 8, fats: 4 },
+            { id: 15, name: "Sweet Potato (medium)", calories: 103, carbs: 24, proteins: 2, fats: 0 },
+            { id: 16, name: "Broccoli (1 cup)", calories: 55, carbs: 11, proteins: 4, fats: 1 },
+            { id: 17, name: "Spinach (1 cup)", calories: 7, carbs: 1, proteins: 1, fats: 0 },
+            { id: 18, name: "Milk (1 cup)", calories: 149, carbs: 12, proteins: 8, fats: 8 },
+            { id: 19, name: "Cheddar Cheese (1 oz)", calories: 113, carbs: 0, proteins: 7, fats: 9 },
+            { id: 20, name: "Almonds (1 oz)", calories: 164, carbs: 6, proteins: 6, fats: 14 },
+            { id: 21, name: "Peanut Butter (2 tbsp)", calories: 188, carbs: 6, proteins: 8, fats: 16 },
+            { id: 22, name: "Avocado (half)", calories: 161, carbs: 9, proteins: 2, fats: 15 },
+            { id: 23, name: "Protein Shake", calories: 150, carbs: 5, proteins: 25, fats: 3 },
+            { id: 24, name: "Chicken Sandwich", calories: 450, carbs: 40, proteins: 30, fats: 18 },
+            { id: 25, name: "Caesar Salad", calories: 184, carbs: 8, proteins: 6, fats: 14 },
+            { id: 26, name: "Pizza Slice (cheese)", calories: 285, carbs: 36, proteins: 12, fats: 10 },
+            { id: 27, name: "Burrito Bowl", calories: 560, carbs: 60, proteins: 30, fats: 20 },
+            { id: 28, name: "Protein Bar", calories: 200, carbs: 22, proteins: 20, fats: 6 },
+            { id: 29, name: "Black Beans (1 cup)", calories: 227, carbs: 41, proteins: 15, fats: 1 },
+            { id: 30, name: "Tofu (100g)", calories: 76, carbs: 2, proteins: 8, fats: 5 }
+        ];
+
+        // Global variables
+        let selectedFood = null;
+        let searchTimeout = null;
+        let macroChart = null;
+        let macroDistChart = null;
+        let weeklyChart = null;
+
+        // Auth functions
+        function showLogin() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('signupForm').classList.add('hidden');
+        }
+
+        function showSignup() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('signupForm').classList.remove('hidden');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const users = JSON.parse(localStorage.getItem('fittrack_users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                localStorage.setItem('fittrack_currentUser', JSON.stringify(user));
+                showToast('Login successful!', 'success');
+                setTimeout(() => showDashboard(), 500);
+            } else {
+                showToast('Invalid email or password', 'error');
+            }
+            return false;
+        }
+
+        function handleSignup(event) {
+            event.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const confirm = document.getElementById('signupConfirm').value;
+            if (password !== confirm) { showToast('Passwords do not match', 'error'); return false; }
+            if (password.length < 8) { showToast('Password must be at least 8 characters', 'error'); return false; }
+            const users = JSON.parse(localStorage.getItem('fittrack_users') || '[]');
+            if (users.find(u => u.email === email)) { showToast('Email already registered', 'error'); return false; }
+            const newUser = {
+                id: Date.now(), name, email, password,
+                goals: { calories: parseInt(document.getElementById('calorieGoal').value), water: parseInt(document.getElementById('waterGoal').value), carbs: 250, proteins: 150, fats: 65 },
+                createdAt: new Date().toISOString()
+            };
+            users.push(newUser);
+            localStorage.setItem('fittrack_users', JSON.stringify(users));
+            localStorage.setItem('fittrack_currentUser', JSON.stringify(newUser));
+            showToast('Account created!', 'success');
+            setTimeout(() => showDashboard(), 500);
+            return false;
+        }
+
+        function logout() {
+            localStorage.removeItem('fittrack_currentUser');
+            document.getElementById('authBody').classList.add('auth-page');
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('dashboardContainer').classList.add('hidden');
+        }
+
+        function getCurrentUser() {
+            const user = localStorage.getItem('fittrack_currentUser');
+            return user ? JSON.parse(user) : null;
+        }
+
+        function updateCurrentUser(updates) {
+            const user = getCurrentUser();
+            if (user) {
+                const updatedUser = { ...user, ...updates };
+                localStorage.setItem('fittrack_currentUser', JSON.stringify(updatedUser));
+                const users = JSON.parse(localStorage.getItem('fittrack_users') || '[]');
+                const index = users.findIndex(u => u.id === user.id);
+                if (index !== -1) { users[index] = updatedUser; localStorage.setItem('fittrack_users', JSON.stringify(users)); }
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('authBody').classList.remove('auth-page');
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('dashboardContainer').classList.remove('hidden');
+            initializeDashboard();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Navigation
+        function toggleNav() { document.getElementById('navMenu').classList.toggle('active'); }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById('nav-' + sectionId)?.classList.add('active');
+            document.getElementById('navMenu').classList.remove('active');
+        }
+
+        // Water tracking
+        function addWater(amount) {
+            const user = getCurrentUser();
+            if (!user) return;
+            const today = new Date().toDateString();
+            const key = `fittrack_water_${user.id}_${today}`;
+            let waterData = JSON.parse(localStorage.getItem(key) || '{"total": 0, "log": []}');
+            waterData.total += amount;
+            waterData.log.push({ amount, time: new Date().toLocaleTimeString() });
+            localStorage.setItem(key, JSON.stringify(waterData));
+            updateWaterDisplay();
+            showToast(`Added ${amount}ml of water`, 'success');
+        }
+
+        function resetWater() {
+            const user = getCurrentUser();
+            if (!user) return;
+            const today = new Date().toDateString();
+            const key = `fittrack_water_${user.id}_${today}`;
+            localStorage.setItem(key, JSON.stringify({ total: 0, log: [] }));
+            updateWaterDisplay();
+            showToast('Water intake reset', 'info');
+        }
+
+        function getWaterData() {
+            const user = getCurrentUser();
+            if (!user) return { total: 0, log: [] };
+            const today = new Date().toDateString();
+            const key = `fittrack_water_${user.id}_${today}`;
+            return JSON.parse(localStorage.getItem(key) || '{"total": 0, "log": []}');
+        }
+
+        function updateWaterDisplay() {
+            const user = getCurrentUser();
+            if (!user) return;
+            const waterData = getWaterData();
+            const goal = user.goals.water;
+            const percentage = Math.min((waterData.total / goal) * 100, 100);
+            const waterValue = document.getElementById('waterValue');
+            const waterGoalDisplay = document.getElementById('waterGoalDisplay');
+            const waterProgress = document.getElementById('waterProgress');
+            if (waterValue) waterValue.textContent = waterData.total;
+            if (waterGoalDisplay) waterGoalDisplay.textContent = goal;
+            if (waterProgress) waterProgress.style.width = `${percentage}%`;
+            const currentWater = document.getElementById('currentWater');
+            const targetWater = document.getElementById('targetWater');
+            const waterLevel = document.getElementById('waterLevel');
+            const waterLog = document.getElementById('waterLog');
+            if (currentWater) currentWater.textContent = waterData.total;
+            if (targetWater) targetWater.textContent = goal;
+            if (waterLevel) waterLevel.style.height = `${percentage}%`;
+            if (waterLog) waterLog.innerHTML = waterData.log.map(e => `<li>${e.time} - ${e.amount}ml</li>`).reverse().join('');
+        }
+
+        // Calorie tracking
+        function searchFood(query) {
+            clearTimeout(searchTimeout);
+            if (query.length < 2) { document.getElementById('searchResults').classList.add('hidden'); return; }
+            searchTimeout = setTimeout(() => {
+                const results = foodDatabase.filter(f => f.name.toLowerCase().includes(query.toLowerCase())).slice(0, 10);
+                displaySearchResults(results);
+            }, 300);
+        }
+
+        function displaySearchResults(results) {
+            const container = document.getElementById('searchResults');
+            if (results.length === 0) { container.classList.add('hidden'); return; }
+            container.innerHTML = results.map(f => `<div class="search-item" onclick="selectFood(${f.id})"><strong>${f.name}</strong><span>${f.calories} cal</span></div>`).join('');
+            container.classList.remove('hidden');
+        }
+
+        function selectFood(foodId) {
+            selectedFood = foodDatabase.find(f => f.id === foodId);
+            if (!selectedFood) return;
+            document.getElementById('modalFoodName').textContent = selectedFood.name;
+            document.getElementById('modalCalories').textContent = selectedFood.calories;
+            document.getElementById('modalCarbs').textContent = selectedFood.carbs;
+            document.getElementById('modalProteins').textContent = selectedFood.proteins;
+            document.getElementById('modalFats').textContent = selectedFood.fats;
+            document.getElementById('servingSize').value = 1;
+            document.getElementById('foodModal').classList.remove('hidden');
+            document.getElementById('searchResults').classList.add('hidden');
+            document.getElementById('foodSearch').value = '';
+        }
+
+        function closeModal() { document.getElementById('foodModal').classList.add('hidden'); selectedFood = null; }
+
+        function confirmAddFood() {
+            if (!selectedFood) return;
+            const servings = parseFloat(document.getElementById('servingSize').value);
+            const mealType = document.getElementById('mealType').value;
+            const foodEntry = {
+                id: Date.now(), foodId: selectedFood.id, name: selectedFood.name,
+                calories: Math.round(selectedFood.calories * servings),
+                carbs: Math.round(selectedFood.carbs * servings),
+                proteins: Math.round(selectedFood.proteins * servings),
+                fats: Math.round(selectedFood.fats * servings),
+                servings, mealType, time: new Date().toLocaleTimeString()
+            };
+            addFoodToLog(foodEntry);
+            closeModal();
+            showToast(`Added ${selectedFood.name} to ${mealType}`, 'success');
+        }
+
+        function addFoodToLog(foodEntry) {
+            const user = getCurrentUser();
+            if (!user) return;
+            const today = new Date().toDateString();
+            const key = `fittrack_meals_${user.id}_${today}`;
+            let meals = JSON.parse(localStorage.getItem(key) || '[]');
+            meals.push(foodEntry);
+            localStorage.setItem(key, JSON.stringify(meals));
+            updateCalorieDisplay();
+            updateMacroDisplay();
+        }
+
+        function deleteFoodEntry(entryId) {
+            const user = getCurrentUser();
+            if (!user) return;
+            const today = new Date().toDateString();
+            const key = `fittrack_meals_${user.id}_${today}`;
+            let meals = JSON.parse(localStorage.getItem(key) || '[]');
+            meals = meals.filter(m => m.id !== entryId);
+            localStorage.setItem(key, JSON.stringify(meals));
+            updateCalorieDisplay();
+            updateMacroDisplay();
+            showToast('Food entry deleted', 'info');
+        }
+
+        function getMealsData() {
+            const user = getCurrentUser();
+            if (!user) return [];
+            const today = new Date().toDateString();
+            const key = `fittrack_meals_${user.id}_${today}`;
+            return JSON.parse(localStorage.getItem(key) || '[]');
+        }
+
+        function updateCalorieDisplay() {
+            const user = getCurrentUser();
+            if (!user) return;
+            const meals = getMealsData();
+            const totalCalories = meals.reduce((sum, m) => sum + m.calories, 0);
+            const goal = user.goals.calories;
+            const percentage = Math.min((totalCalories / goal) * 100, 100);
+            const calorieValue = document.getElementById('calorieValue');
+            const calorieGoalDisplay = document.getElementById('calorieGoalDisplay');
+            const calorieProgress = document.getElementById('calorieProgress');
+            if (calorieValue) calorieValue.textContent = totalCalories;
+            if (calorieGoalDisplay) calorieGoalDisplay.textContent = goal;
+            if (calorieProgress) calorieProgress.style.width = `${percentage}%`;
+            updateMealLog(meals);
+        }
+
+        function updateMealLog(meals) {
+            const mealLog = document.getElementById('mealLog');
+            if (!mealLog) return;
+            const categories = { breakfast: [], lunch: [], dinner: [], snacks: [] };
+            meals.forEach(m => categories[m.mealType].push(m));
+            let html = '';
+            for (const [cat, items] of Object.entries(categories)) {
+                if (items.length > 0) {
+                    html += `<div class="meal-category"><h4>${cat.charAt(0).toUpperCase() + cat.slice(1)}</h4>`;
+                    html += items.map(i => `<div class="meal-item"><div class="meal-item-info"><strong>${i.name}</strong><br><small>${i.servings} serving(s)</small></div><span class="meal-item-calories">${i.calories} cal</span><button class="meal-item-delete" onclick="deleteFoodEntry(${i.id})">×</button></div>`).join('');
+                    html += '</div>';
+                }
+            }
+            mealLog.innerHTML = html || '<p>No meals logged today. Start adding food!</p>';
+        }
+
+        // Macro tracking
+        function updateMacroDisplay() {
+            const user = getCurrentUser();
+            if (!user) return;
+            const meals = getMealsData();
+            const totals = {
+                carbs: meals.reduce((sum, m) => sum + m.carbs, 0),
+                proteins: meals.reduce((sum, m) => sum + m.proteins, 0),
+                fats: meals.reduce((sum, m) => sum + m.fats, 0)
+            };
+            document.getElementById('carbsValue').textContent = totals.carbs;
+            document.getElementById('proteinsValue').textContent = totals.proteins;
+            document.getElementById('fatsValue').textContent = totals.fats;
+            document.getElementById('carbsGoal').textContent = user.goals.carbs;
+            document.getElementById('proteinsGoal').textContent = user.goals.proteins;
+            document.getElementById('fatsGoal').textContent = user.goals.fats;
+            document.getElementById('carbsProgress').style.width = `${Math.min((totals.carbs / user.goals.carbs) * 100, 100)}%`;
+            document.getElementById('proteinsProgress').style.width = `${Math.min((totals.proteins / user.goals.proteins) * 100, 100)}%`;
+            document.getElementById('fatsProgress').style.width = `${Math.min((totals.fats / user.goals.fats) * 100, 100)}%`;
+            updateMacroChart(totals);
+            updateMacroDistChart(totals);
+        }
+
+        function updateMacroChart(totals) {
+            const ctx = document.getElementById('macroChart');
+            if (!ctx) return;
+            const data = [totals.carbs, totals.proteins, totals.fats];
+            if (macroChart) { macroChart.data.datasets[0].data = data; macroChart.update(); return; }
+            macroChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: ['Carbs', 'Proteins', 'Fats'], datasets: [{ data, backgroundColor: ['#FF9800', '#4CAF50', '#2196F3'], borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, cutout: '70%' }
+            });
+        }
+
+        function updateMacroDistChart(totals) {
+            const ctx = document.getElementById('macroDistChart');
+            if (!ctx) return;
+            const user = getCurrentUser();
+            if (!user) return;
+            if (macroDistChart) {
+                macroDistChart.data.datasets[0].data = [totals.carbs, totals.proteins, totals.fats];
+                macroDistChart.data.datasets[1].data = [user.goals.carbs, user.goals.proteins, user.goals.fats];
+                macroDistChart.update();
+                return;
+            }
+            macroDistChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Carbs', 'Proteins', 'Fats'],
+                    datasets: [
+                        { label: 'Current', data: [totals.carbs, totals.proteins, totals.fats], backgroundColor: ['#FF9800', '#4CAF50', '#2196F3'] },
+                        { label: 'Goal', data: [user.goals.carbs, user.goals.proteins, user.goals.fats], backgroundColor: ['rgba(255,152,0,0.3)', 'rgba(76,175,80,0.3)', 'rgba(33,150,243,0.3)'], borderColor: ['#FF9800', '#4CAF50', '#2196F3'], borderWidth: 2 }
+                    ]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        // Weekly data
+        function getWeeklyCalorieData() {
+            const user = getCurrentUser();
+            if (!user) return [];
+            const data = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(); date.setDate(date.getDate() - i);
+                const key = `fittrack_meals_${user.id}_${date.toDateString()}`;
+                const meals = JSON.parse(localStorage.getItem(key) || '[]');
+                data.push({ date: date.toLocaleDateString('en-US', { weekday: 'short' }), value: meals.reduce((sum, m) => sum + m.calories, 0) });
+            }
+            return data;
+        }
+
+        function getWeeklyWaterData() {
+            const user = getCurrentUser();
+            if (!user) return [];
+            const data = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(); date.setDate(date.getDate() - i);
+                const key = `fittrack_water_${user.id}_${date.toDateString()}`;
+                const dayData = JSON.parse(localStorage.getItem(key) || '{"total": 0}');
+                data.push({ date: date.toLocaleDateString('en-US', { weekday: 'short' }), value: dayData.total });
+            }
+            return data;
+        }
+
+        function createWeeklyChart() {
+            const ctx = document.getElementById('weeklyChart');
+            if (!ctx) return;
+            const calorieData = getWeeklyCalorieData();
+            const waterData = getWeeklyWaterData();
+            if (weeklyChart) weeklyChart.destroy();
+            weeklyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: calorieData.map(d => d.date),
+                    datasets: [
+                        { label: 'Calories', data: calorieData.map(d => d.value), borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,0.1)', tension: 0.3, fill: true, yAxisID: 'y' },
+                        { label: 'Water (ml)', data: waterData.map(d => d.value), borderColor: '#03A9F4', backgroundColor: 'rgba(3,169,244,0.1)', tension: 0.3, fill: true, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Calories' } },
+                        y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: 'Water (ml)' }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+        }
+
+        // Profile & Settings
+        function loadUserProfile() {
+            const user = getCurrentUser();
+            if (!user) return;
+            document.getElementById('userName').textContent = user.name;
+            document.getElementById('userEmail').textContent = user.email;
+            document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+            const createdDate = new Date(user.createdAt);
+            const daysActive = Math.ceil((new Date() - createdDate) / (1000 * 60 * 60 * 24));
+            document.getElementById('daysActive').textContent = daysActive;
+            document.getElementById('goalsReached').textContent = 0;
+            document.getElementById('settingCalories').value = user.goals.calories;
+            document.getElementById('settingWater').value = user.goals.water;
+            document.getElementById('settingCarbs').value = user.goals.carbs;
+            document.getElementById('settingProteins').value = user.goals.proteins;
+            document.getElementById('settingFats').value = user.goals.fats;
+        }
+
+        function saveSettings(event) {
+            event.preventDefault();
+            const goals = {
+                calories: parseInt(document.getElementById('settingCalories').value),
+                water: parseInt(document.getElementById('settingWater').value),
+                carbs: parseInt(document.getElementById('settingCarbs').value),
+                proteins: parseInt(document.getElementById('settingProteins').value),
+                fats: parseInt(document.getElementById('settingFats').value)
+            };
+            updateCurrentUser({ goals });
+            updateCalorieDisplay();
+            updateWaterDisplay();
+            updateMacroDisplay();
+            showToast('Settings saved!', 'success');
+            return false;
+        }
+
+        // Community
+        function createPost() {
+            const content = document.getElementById('postContent').value.trim();
+            if (!content) { showToast('Please write something', 'error'); return; }
+            const user = getCurrentUser();
+            if (!user) return;
+            const posts = JSON.parse(localStorage.getItem('fittrack_posts') || '[]');
+            posts.unshift({ id: Date.now(), userId: user.id, userName: user.name, content, timestamp: new Date().toISOString() });
+            localStorage.setItem('fittrack_posts', JSON.stringify(posts));
+            document.getElementById('postContent').value = '';
+            loadCommunityFeed();
+            showToast('Post shared!', 'success');
+        }
+
+        function loadCommunityFeed() {
+            const feedContainer = document.getElementById('communityFeed');
+            if (!feedContainer) return;
+            const posts = JSON.parse(localStorage.getItem('fittrack_posts') || '[]');
+            if (posts.length === 0) { feedContainer.innerHTML = '<p>No posts yet. Be the first to share!</p>'; return; }
+            feedContainer.innerHTML = posts.slice(0, 20).map(p => {
+                const date = new Date(p.timestamp);
+                const seconds = Math.floor((new Date() - date) / 1000);
+                let timeAgo = 'Just now';
+                if (seconds >= 86400) timeAgo = `${Math.floor(seconds / 86400)}d ago`;
+                else if (seconds >= 3600) timeAgo = `${Math.floor(seconds / 3600)}h ago`;
+                else if (seconds >= 60) timeAgo = `${Math.floor(seconds / 60)}m ago`;
+                return `<div class="post"><div class="post-header"><div class="post-avatar">${p.userName.charAt(0).toUpperCase()}</div><div><span class="post-author">${p.userName}</span><span class="post-time">${timeAgo}</span></div></div><div class="post-content">${p.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div></div>`;
+            }).join('');
+        }
+
+        // Initialize
+        function initializeDashboard() {
+            updateCalorieDisplay();
+            updateWaterDisplay();
+            updateMacroDisplay();
+            createWeeklyChart();
+            loadUserProfile();
+            loadCommunityFeed();
+        }
+
+        // Check for existing session
+        document.addEventListener('DOMContentLoaded', () => {
+            if (getCurrentUser()) showDashboard();
+        });
+
+        // Modal close handlers
+        window.addEventListener('click', (e) => { if (e.target === document.getElementById('foodModal')) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    </script>
+</body>
+</html>
